@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {SentinelRegistry} from "../contracts/SentinelRegistry.sol";
+import {SentinelRegistry, IAgentId} from "../contracts/SentinelRegistry.sol";
 
 contract SentinelRegistryTest is Test {
     SentinelRegistry internal registry;
@@ -12,6 +12,17 @@ contract SentinelRegistryTest is Test {
 
     function setUp() public {
         registry = new SentinelRegistry();
+        // `wallet` holds an Agent ID; everyone else does not.
+        vm.mockCall(
+            registry.AGENT_ID_REGISTRY(),
+            abi.encodeWithSelector(IAgentId.balanceOf.selector, wallet),
+            abi.encode(1)
+        );
+        vm.mockCall(
+            registry.AGENT_ID_REGISTRY(),
+            abi.encodeWithSelector(IAgentId.balanceOf.selector, agent),
+            abi.encode(0)
+        );
     }
 
     // ---------------------------------------------------------------
@@ -33,6 +44,17 @@ contract SentinelRegistryTest is Test {
     function testPolicyDefaultsToMissing() public view {
         SentinelRegistry.Policy memory p = registry.getPolicy(wallet);
         assertFalse(p.exists);
+    }
+
+    function testNonHolderCannotSetPolicy() public {
+        vm.prank(agent); // mocked balanceOf = 0
+        vm.expectRevert("Agent ID required");
+        registry.setPolicy(true, false, 0, 5);
+    }
+
+    function testHasAgentId() public view {
+        assertTrue(registry.hasAgentId(wallet));
+        assertFalse(registry.hasAgentId(agent));
     }
 
     // ---------------------------------------------------------------

@@ -1,5 +1,23 @@
 # Sentinel — deployment record
 
+## BSC mainnet (chainId 56) — ✅ DEPLOYED 2026-12-01 ~00:00 WIB (Agent ID Hackathon)
+
+- Deployer (same disposable key as testnet, in `.env.local`): `0x9858d01522CdfFADC6022fc20cDf68988e339a3D`
+  Funded 0.0005 BNB from the user's Binance Agentic wallet (tx `0x374f3c4af9dc933385adcb4f387c8dde1bb5e70a4f64fc16968d98a1757c667a`, after the user added the deployer to his Binance address book).
+- **SentinelRegistry: `0x641E21b0A53872f6D11534783cdA825C001bCa4a`** (same address as testnet — deployer nonce 0)
+  Explorer: https://bscscan.com/address/0x641E21b0A53872f6D11534783cdA825C001bCa4a
+- This build adds the **Agent ID gate**: `setPolicy` requires `balanceOf(msg.sender) > 0` on the Binance .ai Agent ID registry `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F` (verified on-chain before deploy; fork-simulated end-to-end; 12/12 forge tests pass).
+
+| Step | Tx hash | Gas |
+|---|---|---|
+| Deploy SentinelRegistry | `0xbc59095b2be1d971929b71faa989719a394414f92339eb0ea653d4074e82fa4f` | 1,888,423 |
+| `setOperator(deployer, true)` | `0xc7a2aeb01516362d18fbd2fad48aba212eb6d373a7f73166d20dec43669210a3` | 48,265 |
+| `setPolicy(freeOnly=true, paused=false, maxValuePerTx=0, dailyTxCap=5)` — from the user's Agentic wallet `0x16c3a45B80A27F81e511D04610C7726a0aa2098c` (Agent ID holder) via baw contract-call | `0x5e8278b970544a4cb5c11af6fd63f7513ab38ccf6182dba6d82edf8b8dd2b201` | 78,639 |
+| `logDecision(agentic wallet, Agent Ape Club, MINT, BLOCK, SIMULATION_FAILED)` — by deployer (operator) | `0x3a470d89fa7a1a2c54eeef9a15b18a50cf3937c83b4f90e9b5441f5af7e888c4` | 124,683 |
+
+Read-back verified on-chain: decisionsCount = 1; getPolicy(agentic) = (exists, freeOnly=true, paused=false, 0, 5); hasAgentId(agentic) = true; evaluate(agentic, 0, true) = PASS/NONE. Balances after: deployer 0.000397 BNB, Agentic 0.000973 BNB.
+Owner permissions: `owner` = deployer; only `setOperator` is owner-gated. Policy writes are per-wallet and Agent-ID-gated; the agent only reads policy and appends decisions (logger must be the wallet, its authorized logger, or an operator). No function moves funds or grants approvals.
+
 ## BSC testnet (chainId 97) — ✅ DEPLOYED 2026-11-10
 
 - Disposable deployer (testnet-only, generated for this project):

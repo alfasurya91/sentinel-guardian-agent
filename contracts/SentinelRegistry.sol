@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+/// @notice Minimal view of the Binance .ai Agent ID registry (BEP-721).
+/// @dev Sentinel is built for Agent ID wallets: only holders of an Agent ID
+///      may register a guardian policy, so the on-chain policy set is, by
+///      construction, the set of Agent ID holders who armed a guardian.
+interface IAgentId {
+    function balanceOf(address owner) external view returns (uint256);
+}
+
 /// @title SentinelRegistry
 /// @notice On-chain policy + decision logbook for the Sentinel guardian agent.
 ///
@@ -20,6 +28,11 @@ pragma solidity ^0.8.24;
 /// Anyone can audit whether a guardian behaves the way its owner configured:
 /// the policy is on-chain, and every decision it ever made is on-chain too.
 contract SentinelRegistry {
+    /// @notice Binance .ai Agent ID registry on BNB Chain (BEP-721).
+    /// @dev Verified on-chain 2026-11-30: balanceOf answers for holder and
+    ///      non-holder addresses alike.
+    address public constant AGENT_ID_REGISTRY = 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F;
+
     // ------------------------------------------------------------------
     // Types
     // ------------------------------------------------------------------
@@ -120,10 +133,18 @@ contract SentinelRegistry {
         _;
     }
 
+    /// @notice Whether an address holds a Binance .ai Agent ID.
+    function hasAgentId(address wallet) public view returns (bool) {
+        return IAgentId(AGENT_ID_REGISTRY).balanceOf(wallet) > 0;
+    }
+
     /// @notice Register or replace the caller's own guardian policy.
     /// @dev A wallet owner always controls their own policy. The agent never
-    ///      writes policy — it only reads it and obeys it.
+    ///      writes policy — it only reads it and obeys it. Registration is
+    ///      gated on holding a Binance .ai Agent ID: Sentinel guards Agent
+    ///      ID wallets, so the policy set is exactly the armed Agent ID set.
     function setPolicy(bool freeOnly, bool paused, uint256 maxValuePerTx, uint32 dailyTxCap) external {
+        require(hasAgentId(msg.sender), "Agent ID required");
         _policies[msg.sender] = Policy({
             exists: true,
             freeOnly: freeOnly,
